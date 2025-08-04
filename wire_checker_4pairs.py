@@ -8,6 +8,15 @@ import subprocess
 import sys
 from database_manager import DatabaseManager
 
+# Audio support
+try:
+    import pygame
+    pygame.mixer.init()
+    AUDIO_ENABLED = True
+except ImportError:
+    AUDIO_ENABLED = False
+    print("Warning: pygame not available, audio disabled")
+
 # GPIO pin assignments
 RED_LED = 2
 YELLOW_LED = 3
@@ -83,6 +92,19 @@ def solenoid2_control(enable):
     else:
         print("Solenoid2 off")
         GPIO.output(SOLENOID2, GPIO.LOW)
+
+def play_good_sound():
+    """Play GOOD status WAV sound"""
+    if AUDIO_ENABLED:
+        try:
+            sound_file = os.path.join('sound', 'good.wav')
+            if os.path.exists(sound_file):
+                pygame.mixer.music.load(sound_file)
+                pygame.mixer.music.play()
+            else:
+                print(f"Audio file not found: {sound_file}")
+        except Exception as e:
+            print(f"Audio playback error: {e}")
 
 def beep_once():
     """Make one beep sound"""
@@ -219,10 +241,11 @@ def wire_checker_loop():
                     GPIO.output(GREEN_LED, GPIO.LOW)
                     solenoid_control(False)  # Turn off solenoid
                     solenoid2_control(False)  # Turn off solenoid2
-                # Only beep when status changes
+                # Only beep/sound when status changes
                 if current_status != previous_status:
                     if current_status == "GOOD":
-                        beep_once()
+                        play_good_sound()  # Play WAV sound
+                        beep_once()        # Keep buzzer for backup
                     elif current_status == "NOT GOOD":
                         beep_multiple(5)
                     # No beep for OPEN or INITIALIZING
